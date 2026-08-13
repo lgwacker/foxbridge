@@ -19,6 +19,19 @@
 
 ---
 
+> **Fork status:** this fork's `main` carries three fixes not yet merged
+> upstream (tracks upstream `7dee166`; rebased as upstream moves):
+> 1. `Fetch.enable` no-op — Juggler never delivers interception events,
+>    so enabling Fetch stalled every navigation ([issue #5](https://github.com/VulpineOS/foxbridge/issues/5) / [PR #6](https://github.com/VulpineOS/foxbridge/pull/6))
+> 2. Main-frame execution context — context-less `Runtime.evaluate` must
+>    resolve in the top frame, not the last-created (ad) iframe
+> 3. `--host` flag — the CDP server was hardcoded to loopback, breaking
+>    bridge-networked containers
+>
+> This fork is the build source for the
+> [hermes-foxbridge](https://github.com/lgwacker/hermes-foxbridge)
+> Camoufox browser provider for Hermes Agent.
+
 ## What is foxbridge?
 
 foxbridge translates Chrome DevTools Protocol (CDP) into Firefox's Juggler and WebDriver BiDi protocols. Any tool built for Chrome — Puppeteer, OpenClaw, browser-use, Playwright CDP mode — can control Firefox-based browsers without modification.
