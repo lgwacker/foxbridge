@@ -29,6 +29,11 @@ type Bridge struct {
 	// latestCtx tracks the most recent Juggler execution context per session
 	latestCtxMu sync.RWMutex
 	latestCtx   map[string]string // jugglerSessionID → latest executionContextId
+	// mainCtx tracks the MAIN-FRAME execution context per session.
+	// Chrome evaluates context-less Runtime.evaluate in the top frame;
+	// "latest" drifts to ad iframes that are created after the page load,
+	// which breaks clients that read location/document without a contextId.
+	mainCtx map[string]string // jugglerSessionID → main-frame executionContextId
 	// isolatedWorlds tracks isolated world names per CDP session for re-emission after navigation
 	isolatedWorldsMu sync.RWMutex
 	isolatedWorlds   map[string][]isolatedWorldInfo // cdpSessionID → list of isolated worlds
@@ -97,6 +102,7 @@ func New(b backend.Backend, sessions *cdp.SessionManager, server *cdp.Server, is
 		ctxCounter:           100,
 		loaderMap:            make(map[string]string),
 		latestCtx:            make(map[string]string),
+		mainCtx:              make(map[string]string),
 		isolatedWorlds:       make(map[string][]isolatedWorldInfo),
 		nodeObjects:          make(map[int]string),
 		lastQuery:            make(map[string]string),
@@ -209,10 +215,16 @@ type isolatedWorldInfo struct {
 }
 
 // latestContextForSession returns the most recent Juggler execution context for a CDP session.
+// Chrome-compatible semantics: when the client evaluates without an explicit
+// contextId, use the MAIN-FRAME context (falling back to the latest one), so
+// ad/embed iframes created after page load never hijack context-less evaluates.
 func (b *Bridge) latestContextForSession(cdpSessionID string) string {
 	jugglerSessionID := b.resolveSession(cdpSessionID)
 	b.latestCtxMu.RLock()
 	defer b.latestCtxMu.RUnlock()
+	if id := b.mainCtx[jugglerSessionID]; id != "" {
+		return id
+	}
 	return b.latestCtx[jugglerSessionID]
 }
 
